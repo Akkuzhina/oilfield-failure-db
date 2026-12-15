@@ -1,0 +1,17 @@
+services:
+  db:
+    image: postgres:16
+    container_name: oilfield_db
+    environment:
+      POSTGRES_USER: student
+      POSTGRES_PASSWORD: student
+      POSTGRES_DB: oilfield
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./ddl:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U student -d oilfield"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
