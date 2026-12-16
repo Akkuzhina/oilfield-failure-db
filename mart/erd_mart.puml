@@ -1,0 +1,87 @@
+@startuml
+title Витрина Kimball — модель «звезда» (схема oilfield)
+hide circle
+skinparam linetype ortho
+skinparam nodesep 60
+skinparam ranksep 60
+
+entity "dim_date" as dim_date {
+  * date_id : INTEGER <<PK>>
+  --
+  full_date : DATE
+  year : INTEGER
+  quarter : INTEGER
+  month : INTEGER
+  month_name : VARCHAR(20)
+  day_of_week : INTEGER
+  is_weekend : BOOLEAN
+}
+
+entity "dim_cause" as dim_cause {
+  * cause_id : BIGINT <<PK>>
+  --
+  cause_code : VARCHAR(32)
+  cause_group : VARCHAR(32)
+  cause_name : VARCHAR(128)
+}
+
+entity "dim_equipment" as dim_equipment {
+  * equipment_id_sk : BIGSERIAL <<PK>>
+  --
+  equipment_id : BIGINT
+  serial_number : VARCHAR(100)
+  equipment_type : VARCHAR(64)
+  type_code : VARCHAR(32)
+  model_name : VARCHAR(64)
+  manufacturer : VARCHAR(64)
+  install_date : DATE
+  decommission_date : DATE
+}
+
+entity "dim_well" as dim_well {
+  * well_id_sk : BIGSERIAL <<PK>>
+  --
+  well_id : BIGINT
+  well_number : VARCHAR(32)
+  field_name : VARCHAR(64)
+  well_type : VARCHAR(16)
+  well_status : VARCHAR(16)
+  region : VARCHAR(64)
+  commissioning_date : DATE
+  --
+  valid_from : DATE <<SCD-2>>
+  valid_to : DATE <<SCD-2>>
+  is_current : BOOLEAN <<SCD-2>>
+  version : INTEGER <<SCD-2>>
+}
+
+entity "fact_failures" as fact_failures {
+  * failure_sk : BIGSERIAL <<PK>>
+  --
+  failure_id : BIGINT
+  date_id : INTEGER <<FK>>
+  well_id_sk : BIGINT <<FK>>
+  equipment_id_sk : BIGINT <<FK>>
+  cause_id : BIGINT <<FK>>
+  --
+  downtime_hours : INTEGER
+  repair_cost : NUMERIC(12,2)
+  severity : VARCHAR(16)
+  failure_status : VARCHAR(16)
+}
+
+dim_date ||--o{ fact_failures
+dim_well ||--o{ fact_failures
+dim_equipment ||--o{ fact_failures
+dim_cause ||--o{ fact_failures
+
+note bottom of fact_failures
+  Гранулярность: один отказ.
+  Метрики: downtime_hours, repair_cost.
+end note
+
+note right of dim_well
+  SCD Type 2
+  UNIQUE (well_id, version)
+end note
+@enduml
